@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  // No plugins needed for vanilla JS + CSS.
-  // Post 5.2 adds React here — the worker files stay identical,
-  // only the integration layer changes.
+  plugins: [react()],
+  // Worker files (src/workers/*.worker.js) are identical to the vanilla build —
+  // React only changes the integration layer, not the threading model.
 });
