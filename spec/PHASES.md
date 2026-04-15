@@ -100,7 +100,7 @@ git checkout -b post/02-worker-types
 
 ## Block 2 — Dedicated Workers
 
-### Phase 2 — `post/03-first-worker` (Post 2.1)
+### Phase 2 — `post/03-first-worker` (Post 2.1) ✅
 
 Move the CSV parser off the main thread into a Dedicated Worker.
 
@@ -110,13 +110,13 @@ git checkout -b post/03-first-worker
 ```
 
 **New files:**
-- [ ] `src/workers/csv-parser.worker.js`
+- [x] `src/workers/csv-parser.worker.js`
   - Receives `{ type: 'parse', buffer: ArrayBuffer }` via `onmessage`
   - Runs `parseCSV()` (move the function from `import.js`)
   - Posts back `{ type: 'result', tasks, elapsed }` or `{ type: 'error', message }`
 
 **Modified files:**
-- [ ] `src/panels/import.js`
+- [x] `src/panels/import.js`
   - Replace synchronous `parseCSV()` call with worker instantiation:
     ```js
     new Worker(new URL('../workers/csv-parser.worker.js', import.meta.url))
@@ -130,7 +130,7 @@ git checkout -b post/03-first-worker
 
 ---
 
-### Phase 3 — `post/04-transferables` (Post 2.2)
+### Phase 3 — `post/04-transferables` (Post 2.2) ✅
 
 Teach Transferables and OffscreenCanvas with two applications: image blur as the primary teaching vehicle, Gantt as the secondary application.
 
@@ -140,32 +140,32 @@ git checkout -b post/04-transferables
 ```
 
 **New files:**
-- [ ] `src/workers/image-blur.worker.js`
+- [x] `src/workers/image-blur.worker.js`
   - Receives `{ type: 'blur', buffer: ArrayBuffer, width, height, radius }` — buffer is a transferred `ArrayBuffer` (not cloned)
   - Applies a box blur kernel via `Uint8ClampedArray` iteration
   - Posts back `{ type: 'result', buffer }` — transfer the result buffer back
-- [ ] `src/workers/gantt.worker.js`
+- [x] `src/workers/gantt.worker.js`
   - Receives an `OffscreenCanvas` via `transferControlToOffscreen()` + task data
   - Runs the full `renderGantt()` logic (move from `gantt.js`)
   - Posts back `{ type: 'done' }` when the frame is committed
-- [ ] `image-blur/index.html` — new route
+- [x] `image-blur/index.html` — new route
   - File input accepting `.jpg` / `.png`
   - Side-by-side: original `<canvas>` | blurred result `<canvas>`
   - Blur radius slider (1–20)
   - Shows timing: "clone: Xms" vs "transfer: Xms" with a `MetricCard`-style display
-- [ ] `image-blur/image-blur.js` — entry script for the route
+- [x] `image-blur/image-blur.js` — entry script for the route
   - Reads file → draws to source canvas → `ctx.getImageData()` → transfers `ArrayBuffer` to worker
   - On result: creates `ImageData` from returned buffer → `ctx.putImageData()`
 
 **Modified files:**
-- [ ] `src/panels/gantt.js`
+- [x] `src/panels/gantt.js`
   - Replace synchronous `renderGantt()` with worker + `transferControlToOffscreen()`:
     ```js
     const offscreen = canvas.transferControlToOffscreen();
     worker.postMessage({ canvas: offscreen, tasks }, [offscreen]);
     ```
   - Remove direct `ctx` usage from `gantt.js` — canvas is owned by the worker after transfer
-- [ ] `index.html` — no nav yet (added in post/07-*)
+- [x] `index.html` — no nav yet (added in post/07-*)
 
 **Expected observable change:**
 - "Redraw" no longer jank — main thread posts a message and stays responsive
@@ -173,7 +173,7 @@ git checkout -b post/04-transferables
 
 ---
 
-### Phase 4 — `post/05-inline-module-pool` (Post 2.3)
+### Phase 4 — `post/05-inline-module-pool` (Post 2.3) ✅
 
 Teach inline workers, module workers, and worker pools.
 
@@ -183,14 +183,14 @@ git checkout -b post/05-inline-module-pool
 ```
 
 **New files:**
-- [ ] `src/lib/worker-pool.js` — reusable pool implementation (~60 lines)
+- [x] `src/lib/worker-pool.js` — reusable pool implementation (~60 lines)
   - Constructor: `new WorkerPool(workerUrl, poolSize)`
   - `pool.run(data, transferables?)` → returns `Promise` resolving with result
   - Internal: `N` persistent workers, task queue, round-robin dispatch
   - Exposes `pool.terminate()` for cleanup
 
 **Modified files:**
-- [ ] `src/panels/import.js`
+- [x] `src/panels/import.js`
   - Replace single worker with `WorkerPool` for parallel chunk parsing
   - Add inline worker example as a commented block (for blog reference)
   - Add Comlink usage as a commented alternative block
