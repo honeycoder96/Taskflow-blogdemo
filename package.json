@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",
+    "piscina": "^5.1.4",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   }
