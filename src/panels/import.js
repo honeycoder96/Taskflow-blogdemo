@@ -124,7 +124,7 @@ function readAsArrayBuffer(file) {
  * crossOriginIsolated must be true for SAB to be available; this function
  * prints a clear warning when the COOP/COEP headers are missing.
  */
-export async function runSharedCounterDemo(atomic = false) {
+export async function runSharedCounterDemo(atomic = true) {
   if (!crossOriginIsolated) {
     console.warn(
       '[TaskFlow] SharedArrayBuffer requires crossOriginIsolated = true.\n' +
@@ -179,9 +179,10 @@ export async function runSharedCounterDemo(atomic = false) {
 // Expose for use from DevTools and from Phase 8 (atomics fix)
 window.__tf_runSharedCounterDemo = runSharedCounterDemo;
 
-// Auto-run the racy version once on page load so the race is visible in the
-// console without any user interaction — matches the blog post narrative.
-setTimeout(() => runSharedCounterDemo(false), 800);
+// Auto-run the atomic (fixed) version on page load — race is now resolved.
+// Open DevTools console to see "✓ exact (Atomics)" for all 3 runs.
+// To repro the race from Post 4.1: window.__tf_runSharedCounterDemo(false)
+setTimeout(() => runSharedCounterDemo(true), 800);
 
 // ── [A] Inline Worker reference (commented — for blog readers) ────────────────
 //
