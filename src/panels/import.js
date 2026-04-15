@@ -1,17 +1,26 @@
 /**
- * Import panel — CSV task parser now running in a Dedicated Worker (Post 2.1).
+ * Import panel — CSV parsing with a WorkerPool for parallel chunk processing (Post 2.3).
  *
- * BEFORE (main branch): synchronous parseCSV() blocked the UI thread.
- * AFTER  (this branch): FileReader reads as ArrayBuffer, transfers it to the
- *   worker (zero-copy), the worker decodes + parses off the main thread, and
- *   posts back the result. The upload zone stays interactive the whole time.
+ * BEFORE (post/03-*): one worker, one task, terminated after result.
+ * AFTER  (this branch): N persistent workers created once; large files are
+ *   split into chunks and parsed in parallel; results merged in order.
  *
  * Key APIs introduced:
- *   new Worker(new URL(..., import.meta.url))  — Vite-compatible worker URL
- *   FileReader.readAsArrayBuffer()             — get a transferable buffer
- *   worker.postMessage(msg, [transfer])        — transfer instead of clone
- *   worker.terminate()                         — one-shot: clean up after use
+ *   WorkerPool(url, N)           — persistent pool, round-robin dispatch
+ *   pool.run(data, transferables) — Promise-based task dispatch
+ *
+ * Also included below as commented reference blocks:
+ *   [A] Inline worker  — create a worker from a Blob URL (no separate file)
+ *   [B] Comlink usage  — RPC-style wrapper that hides postMessage completely
  */
+
+import { WorkerPool } from '../lib/worker-pool.js';
+
+// One pool for the lifetime of the page — workers are reused across uploads
+const pool = new WorkerPool(
+  new URL('../workers/csv-parser.worker.js', import.meta.url),
+  Math.max(2, (navigator.hardwareConcurrency ?? 4))
+);
 
 export function initImportPanel() {
   const input = document.getElementById('csv-input');
@@ -33,65 +42,109 @@ export function initImportPanel() {
   });
 }
 
-function handleFile(file) {
+async function handleFile(file) {
   const zone    = document.getElementById('upload-zone');
   const input   = document.getElementById('csv-input');
   const statsEl = document.getElementById('import-stats');
 
-  // ── Loading state: disable zone while worker is running ───────────────────
+  // ── Loading state ──────────────────────────────────────────────────────────
   zone.style.opacity       = '0.5';
   zone.style.pointerEvents = 'none';
   input.disabled = true;
-  statsEl.innerHTML = '<div class="perf-note">Parsing CSV in worker\u2026</div>';
+  statsEl.innerHTML = '<div class="perf-note">Parsing CSV in worker pool\u2026</div>';
   statsEl.classList.remove('hidden');
 
-  const reader = new FileReader();
+  try {
+    const t0     = performance.now();
+    const buffer = await readAsArrayBuffer(file);
+    const text   = new TextDecoder().decode(buffer);
 
-  reader.onload = (e) => {
-    const buffer = e.target.result; // ArrayBuffer — ready to transfer
+    // Split into chunks: one header line + equal-sized row groups per worker
+    const lines      = text.split('\n');
+    const header     = lines[0];
+    const dataLines  = lines.slice(1).filter(l => l.trim());
+    const chunkSize  = Math.max(1, Math.ceil(dataLines.length / pool.size));
+    const chunks     = [];
 
-    // ── Spin up a one-shot Dedicated Worker ──────────────────────────────────
-    const worker = new Worker(
-      new URL('../workers/csv-parser.worker.js', import.meta.url)
+    for (let i = 0; i < dataLines.length; i += chunkSize) {
+      chunks.push(header + '\n' + dataLines.slice(i, i + chunkSize).join('\n'));
+    }
+
+    // Dispatch all chunks in parallel — pool queues any overflow
+    const results = await Promise.all(
+      chunks.map(chunk => {
+        const buf = new TextEncoder().encode(chunk).buffer;
+        return pool.run({ type: 'parse', buffer: buf }, [buf]);
+      })
     );
 
-    worker.onmessage = ({ data }) => {
-      worker.terminate(); // one-shot: free the thread
-      restoreZone(zone, input);
+    // Merge sorted chunks (each chunk is already priority-sorted by the worker)
+    const tasks = results
+      .filter(r => r.type === 'result')
+      .flatMap(r => r.tasks);
 
-      if (data.type === 'result') {
-        console.log(`[TaskFlow] CSV parse: ${data.elapsed}ms \u2014 ${data.tasks.length} tasks (worker)`);
-        renderStats(data.tasks, data.elapsed);
-        renderTable(data.tasks);
-        window.__tf_tasks = data.tasks;
-        window.dispatchEvent(new CustomEvent('tf:tasks-loaded', { detail: { tasks: data.tasks } }));
-      } else if (data.type === 'error') {
-        statsEl.innerHTML = `<div class="perf-note" style="color:var(--red,#ef4444)">Parse error: ${data.message}</div>`;
-      }
-    };
+    const elapsed = (performance.now() - t0).toFixed(1);
+    console.log(`[TaskFlow] CSV parse: ${elapsed}ms \u2014 ${tasks.length} tasks (pool \xd7${chunks.length})`);
 
-    worker.onerror = (err) => {
-      worker.terminate();
-      restoreZone(zone, input);
-      statsEl.innerHTML = `<div class="perf-note" style="color:var(--red,#ef4444)">Worker error: ${err.message}</div>`;
-    };
+    renderStats(tasks, elapsed);
+    renderTable(tasks);
+    window.__tf_tasks = tasks;
+    window.dispatchEvent(new CustomEvent('tf:tasks-loaded', { detail: { tasks } }));
 
-    // Transfer the ArrayBuffer — zero-copy, buffer becomes detached here
-    worker.postMessage({ type: 'parse', buffer }, [buffer]);
-  };
-
-  // readAsArrayBuffer instead of readAsText — gives us a transferable buffer
-  reader.readAsArrayBuffer(file);
+  } catch (err) {
+    statsEl.innerHTML = `<div class="perf-note" style="color:var(--red,#ef4444)">Error: ${err.message}</div>`;
+  } finally {
+    zone.style.opacity       = '';
+    zone.style.pointerEvents = '';
+    input.disabled = false;
+  }
 }
 
-function restoreZone(zone, input) {
-  zone.style.opacity       = '';
-  zone.style.pointerEvents = '';
-  input.disabled = false;
+/** Promise wrapper for FileReader.readAsArrayBuffer */
+function readAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = (e) => resolve(e.target.result);
+    reader.onerror = ()  => reject(new Error('FileReader failed'));
+    reader.readAsArrayBuffer(file);
+  });
 }
 
-// ── Render helpers ────────────────────────────────────────────────────────────
-// Note: parseCSV / parseCSVLine moved to src/workers/csv-parser.worker.js
+// ── [A] Inline Worker reference (commented — for blog readers) ────────────────
+//
+// An inline worker is defined as a string and turned into a Blob URL.
+// No separate file needed — handy for short, self-contained tasks.
+//
+//   const src = `
+//     self.onmessage = ({ data }) => {
+//       const result = data.values.reduce((a, b) => a + b, 0);
+//       self.postMessage({ sum: result });
+//     };
+//   `;
+//   const url    = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+//   const worker = new Worker(url);
+//   worker.postMessage({ values: [1, 2, 3] });
+//   worker.onmessage = ({ data }) => console.log(data.sum); // 6
+//   URL.revokeObjectURL(url); // safe to revoke after the worker is created
+
+// ── [B] Comlink reference (commented — for blog readers) ──────────────────────
+//
+// Comlink (by Surma / Google) wraps postMessage in a Proxy so the worker
+// looks like a regular async module — no message types, no onmessage handler.
+//
+// Worker file (csv-parser.worker.js with Comlink):
+//   import * as Comlink from 'comlink';
+//   Comlink.expose({ parse(buffer) { return parseCSV(new TextDecoder().decode(buffer)); } });
+//
+// Main thread:
+//   import * as Comlink from 'comlink';
+//   const worker = new Worker(new URL('../workers/csv-parser.worker.js', import.meta.url));
+//   const api    = Comlink.wrap(worker);
+//   const tasks  = await api.parse(buffer);   // feels like a normal async call
+//
+// Comlink uses the Transferable list internally for ArrayBuffer arguments.
+
+// ── Render helpers ─────────────────────────────────────────────────────────────
 
 function renderStats(tasks, elapsed) {
   const el      = document.getElementById('import-stats');
@@ -116,8 +169,8 @@ function renderStats(tasks, elapsed) {
         .join('')}
     </div>
     ${parseFloat(elapsed) > 50
-      ? `<div class="perf-note">\u26a0 Parse took ${elapsed}ms in worker (was blocking main thread)</div>`
-      : `<div class="perf-note" style="color: var(--green)">\u2713 Parse: ${elapsed}ms (worker)</div>`
+      ? `<div class="perf-note">\u26a0 Parse took ${elapsed}ms (pool)</div>`
+      : `<div class="perf-note" style="color: var(--green)">\u2713 Parse: ${elapsed}ms (pool)</div>`
     }
   `;
   el.classList.remove('hidden');
