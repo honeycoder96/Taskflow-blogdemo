@@ -259,7 +259,7 @@ git checkout -b post/07-broadcast-channel
 
 ## Block 4 — Shared Memory
 
-### Phase 7 — `post/08-shared-array-buffer` (Post 4.1)
+### Phase 7 — `post/08-shared-array-buffer` (Post 4.1) ✅
 
 Introduce SharedArrayBuffer, observe a race condition, add COOP/COEP headers.
 
@@ -269,7 +269,7 @@ git checkout -b post/08-shared-array-buffer
 ```
 
 **New files:**
-- [ ] `vercel.json`
+- [x] `vercel.json`
   ```json
   {
     "headers": [{
@@ -281,13 +281,13 @@ git checkout -b post/08-shared-array-buffer
     }]
   }
   ```
-- [ ] `public/coi-serviceworker.js` — for local dev (inject COOP/COEP headers without a real server)
+- [x] `public/coi-serviceworker.js` — for local dev (inject COOP/COEP headers without a real server)
   - Source: [GoogleChromeLabs/coi-serviceworker](https://github.com/GoogleChromeLabs/coi-serviceworker)
   - Register at the top of `index.html` before other scripts
 
 **Modified files:**
-- [ ] `index.html` — register `coi-serviceworker.js` at top of `<body>`
-- [ ] `src/panels/import.js` or a new panel section
+- [x] `index.html` — register `coi-serviceworker.js` at top of `<body>`
+- [x] `src/panels/import.js` or a new panel section
   - Add a "Shared Counter" demo: two workers both increment a `SharedArrayBuffer` counter 10,000 times each
   - Run it 3 times and log the result — it should be less than 20,000 most runs (race visible in console)
   - Add a `crossOriginIsolated` guard: warn if headers are not active
@@ -296,7 +296,7 @@ git checkout -b post/08-shared-array-buffer
 
 ---
 
-### Phase 8 — `post/09-atomics` (Post 4.2)
+### Phase 8 — `post/09-atomics` (Post 4.2) ✅
 
 Fix the race with Atomics. Add the ring buffer demo route.
 
@@ -306,28 +306,28 @@ git checkout -b post/09-atomics
 ```
 
 **New files:**
-- [ ] `src/lib/ring-buffer.js` — SAB-backed ring buffer
+- [x] `src/lib/ring-buffer.js` — SAB-backed ring buffer
   - `RingBuffer(capacity)` — allocates SAB, exports `write(value)` and `read()`
   - Uses `Atomics.add()` for the write head and `Atomics.compareExchange()` for consume
-- [ ] `src/workers/ring-buffer-producer.worker.js` — writes values at 60 fps
-- [ ] `src/workers/ring-buffer-consumer.worker.js` — reads and logs throughput
-- [ ] `ring-buffer/index.html` — new route
+- [x] `src/workers/ring-buffer-producer.worker.js` — writes values at 60 fps
+- [x] `src/workers/ring-buffer-consumer.worker.js` — reads and logs throughput
+- [x] `ring-buffer/index.html` — new route
   - Start/stop buttons
   - Live display: values written, values consumed, queue depth
   - Shows lock-free throughput with no `postMessage` overhead
-- [ ] `ring-buffer/ring-buffer.js`
+- [x] `ring-buffer/ring-buffer.js`
 
 **Modified files:**
-- [ ] `src/panels/import.js` (or wherever the counter demo lives from post/08-*)
+- [x] `src/panels/import.js` (or wherever the counter demo lives from post/08-*)
   - Wrap the counter increment with `Atomics.add()` instead of a read-modify-write
   - Result is now consistently 20,000 — the race is fixed
-- [ ] `index.html` — add `/ring-buffer` to nav
+- [x] `index.html` — add `/ring-buffer` to nav
 
 ---
 
 ## Block 5 — Power Users (optional / advanced)
 
-### Phase 9 — `post/10-wasm-workers` (Post 5.1)
+### Phase 9 — `post/10-wasm-workers` (Post 5.1) ✅
 
 Run a WASM schedule analyzer inside a Dedicated Worker.
 
@@ -337,25 +337,24 @@ git checkout -b post/10-wasm-workers
 ```
 
 **New files:**
-- [ ] `src/workers/schedule-analyzer.worker.js`
+- [x] `src/workers/schedule-analyzer.worker.js`
   - Instantiates `WebAssembly.instantiateStreaming(fetch('/schedule.wasm'))`
-  - Receives `{ type: 'analyze', tasks: Int32Array }` — transferred buffer
-  - Writes dependency data into WASM linear memory
+  - Receives `{ type: 'analyze', buffer: ArrayBuffer, length: number }` — transferred buffer
+  - Writes task scores into WASM linear memory
   - Calls exported `analyzeCriticalPath()` function
-  - Reads `Float64Array` layout coordinates back from memory
-  - Posts `{ type: 'result', layout: Float64Array }` — transfer back
-- [ ] `public/schedule.wasm` — pre-compiled binary (readers do not compile it)
-- [ ] `public/schedule.wat` — WAT source shown in the blog post as a reading reference
-- [ ] `wasm-basics/index.html` — new route
-  - Shows the WAT source inline (syntax-highlighted `<pre>`)
-  - Button: "Run in worker" — calls the minimal WASM add function
-  - Shows result and timing
-- [ ] `wasm-basics/wasm-basics.js`
-- [ ] `src/workers/wasm-basics.worker.js` — minimal worker wrapping the add function
+  - Posts `{ type: 'result', criticalIndex, criticalValue, elapsed }` back
+- [x] `public/schedule.wasm` — hand-encoded binary via scripts/generate-wasm.mjs
+- [x] `public/schedule.wat` — WAT source shown in the blog post as a reading reference
+- [x] `wasm-basics/index.html` — new route
+  - Shows the WAT source inline (`<pre>`)
+  - Inputs + button: "Run in worker" — calls WASM add() and analyzeCriticalPath()
+  - Shows result and timing (worker round-trip + WASM call duration)
+- [x] `wasm-basics/wasm-basics.js`
+- [x] `src/workers/wasm-basics.worker.js` — minimal worker wrapping the add function
 
 **Modified files:**
-- [ ] `src/panels/gantt.js` — use layout coordinates from `schedule-analyzer.worker.js` to position Gantt bars instead of computing them on the main thread
-- [ ] `index.html` — add `/wasm-basics` to nav
+- [x] `src/panels/gantt.js` — runs schedule-analyzer on CSV import; criticalIndex highlights critical task
+- [x] `index.html` — add `/wasm-basics` to nav
 
 ---
 
