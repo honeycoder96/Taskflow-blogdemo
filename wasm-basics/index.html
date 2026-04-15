@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WASM Basics · TaskFlow</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236366f1'/><path d='M8 10h10M8 16h16M8 22h12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+          <line x1="8" y1="14" x2="8" y2="14"/>
+          <line x1="12" y1="14" x2="12" y2="14"/>
+          <line x1="16" y1="14" x2="16" y2="14"/>
+        </svg>
+        <span class="brand-name">TaskFlow</span>
+        <span class="brand-badge">Post 5.1 · WASM Workers</span>
+      </div>
+      <nav class="header-nav">
+        <a href="/"                  class="nav-link">Dashboard</a>
+        <a href="/image-blur/"       class="nav-link">Image Blur</a>
+        <a href="/broadcast-logout/" class="nav-link">Broadcast Logout</a>
+        <a href="/ring-buffer/"      class="nav-link">Ring Buffer</a>
+        <a href="/wasm-basics/"      class="nav-link nav-link--active">WASM</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn--icon" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-layout" style="grid-template-columns: 1fr 1fr; max-width: 1100px; margin: 0 auto;">
+
+      <!-- ── WAT Source ─────────────────────────────────────────────────────── -->
+      <section class="panel" id="panel-wat">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">WAT Source</h2>
+            <span class="panel-sub">schedule.wat — human-readable WebAssembly</span>
+          </div>
+        </div>
+        <div class="panel-body" style="overflow:auto">
+          <pre id="wat-source" style="
+            font-size: 0.72rem;
+            line-height: 1.55;
+            color: var(--text);
+            background: var(--bg-inset);
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 0;
+          "></pre>
+        </div>
+      </section>
+
+      <!-- ── Demo Panel ─────────────────────────────────────────────────────── -->
+      <section class="panel" id="panel-demo">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Run in Worker</h2>
+            <span class="panel-sub">WASM inside a Dedicated Worker</span>
+          </div>
+        </div>
+        <div class="panel-body">
+
+          <!-- add() demo -->
+          <div style="margin-bottom:1.5rem">
+            <h3 style="font-size:0.85rem;font-weight:600;margin:0 0 0.75rem">add(a, b)</h3>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+              <input id="add-a" type="number" value="3"  style="width:70px" class="upload-input" placeholder="a" />
+              <span style="color:var(--text-faint)">+</span>
+              <input id="add-b" type="number" value="4"  style="width:70px" class="upload-input" placeholder="b" />
+              <button id="btn-add" class="btn btn--sm">=</button>
+              <span id="add-result" style="font-size:1rem;font-weight:700;color:var(--accent)">?</span>
+            </div>
+            <div id="add-timing" style="font-size:0.75rem;color:var(--text-faint);margin-top:0.4rem"></div>
+          </div>
+
+          <!-- analyzeCriticalPath() demo -->
+          <div style="margin-bottom:1.5rem">
+            <h3 style="font-size:0.85rem;font-weight:600;margin:0 0 0.75rem">analyzeCriticalPath(scores)</h3>
+            <div style="margin-bottom:0.5rem">
+              <label style="font-size:0.75rem;color:var(--text-faint)">Priority scores (comma-separated)</label>
+              <div style="display:flex;gap:0.5rem;margin-top:0.3rem">
+                <input id="scores-input" type="text" value="5, 99, 12, 7, 34, 88, 3"
+                  style="flex:1;font-size:0.8rem" class="upload-input" />
+                <button id="btn-analyze" class="btn btn--sm">Analyze</button>
+              </div>
+            </div>
+            <div id="analyze-result" style="font-size:0.85rem;color:var(--text-faint)">
+              Enter scores above and click Analyze.
+            </div>
+            <div id="analyze-timing" style="font-size:0.75rem;color:var(--text-faint);margin-top:0.4rem"></div>
+          </div>
+
+          <!-- How it works -->
+          <details style="font-size:0.78rem;color:var(--text-faint)">
+            <summary style="cursor:pointer;user-select:none;padding:0.25rem 0">How it works</summary>
+            <div style="margin-top:0.75rem;line-height:1.6">
+              <p>Both demos run inside a <strong>Dedicated Worker</strong> using
+              <code>WebAssembly.instantiateStreaming(fetch('/schedule.wasm'))</code>.
+              The main thread never touches WASM — it posts a message and waits
+              for the result, keeping the UI fully responsive.</p>
+              <p>The WASM binary was generated by
+              <code>scripts/generate-wasm.mjs</code> using hand-written LEB128
+              encoding — no compiler toolchain required.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+    </main>
+
+    <script type="module" src="/wasm-basics/wasm-basics.js"></script>
+  </body>
+</html>

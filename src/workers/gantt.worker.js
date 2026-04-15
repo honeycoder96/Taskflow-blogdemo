@@ -39,7 +39,7 @@ self.onmessage = ({ data }) => {
 
 // ── Render ────────────────────────────────────────────────────────────────────
 
-function renderGantt(ctx, { tasks, theme, dpr, width }) {
+function renderGantt(ctx, { tasks, theme, dpr, width, criticalIndex = -1 }) {
   const W     = width;
   const cssH  = HEADER_H + tasks.length * ROW_H + 16;
 
@@ -111,9 +111,12 @@ function renderGantt(ctx, { tasks, theme, dpr, width }) {
 
   // ── Task rows ──────────────────────────────────────────────────────────────
   tasks.forEach((task, i) => {
-    const rowY  = HEADER_H + i * ROW_H;
-    const barY  = rowY + (ROW_H - BAR_H) / 2;
-    const color = STATUS_COLOR[task.status] || STATUS_COLOR.todo;
+    const rowY      = HEADER_H + i * ROW_H;
+    const barY      = rowY + (ROW_H - BAR_H) / 2;
+    const isCritical = i === criticalIndex;
+    const color     = isCritical
+      ? '#ef4444'                                         // red highlight for critical
+      : (STATUS_COLOR[task.status] || STATUS_COLOR.todo);
     const barX  = LABEL_W + (task.startDay ?? 0) * DAY_W;
     const rawW  = ((task.endDay ?? task.startDay + 1) - (task.startDay ?? 0)) * DAY_W;
     const barW  = Math.max(rawW - 2, 4);
@@ -152,6 +155,14 @@ function renderGantt(ctx, { tasks, theme, dpr, width }) {
       ctx.font      = `700 9px ${sansFont()}`;
       ctx.textAlign = 'center';
       ctx.fillText(task.assignee[0].toUpperCase(), initX, initY + 3);
+    }
+
+    // WASM-identified critical task: draw a ★ marker at the bar's right edge
+    if (isCritical) {
+      ctx.fillStyle = '#ef4444';
+      ctx.font      = `bold 11px ${sansFont()}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('★ critical', barX + barW + 4, rowY + ROW_H / 2 + 4);
     }
   });
 

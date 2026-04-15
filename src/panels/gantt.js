@@ -1,16 +1,14 @@
 /**
- * Gantt panel — canvas rendering now delegated to a Dedicated Worker (Post 2.2).
+ * Gantt panel — canvas rendering delegated to a Dedicated Worker (Post 2.2).
+ * Post 5.1 adds: WASM schedule analyzer finds the critical task, and the
+ * gantt worker highlights that bar with a star marker.
  *
- * BEFORE (post/03-*): renderGantt() ran synchronously on the main thread.
- * AFTER  (this branch): the canvas is transferred to an OffscreenCanvas worker
- *   via transferControlToOffscreen(). The main thread just sends task data;
- *   the worker owns all drawing. "Redraw" no longer janks.
- *
- * Key APIs introduced:
+ * Key APIs:
  *   canvas.transferControlToOffscreen()   — hand canvas ownership to worker
  *   worker.postMessage(msg, [offscreen])  — transfer, not clone
  *   getComputedStyle() on main thread     — CSS vars can't be read in a worker,
  *                                           so we snapshot them and pass as theme
+ *   WebAssembly.instantiateStreaming()    — inside schedule-analyzer.worker.js
  */
 
 // ── Sample sprint data (shown before any CSV is imported) ────────────────────
@@ -56,33 +54,71 @@ export function initGanttPanel() {
 
   // Transfer the canvas — after this the main thread can no longer draw on it
   const offscreen = ganttCanvas.transferControlToOffscreen();
+  // Run WASM analyzer on initial sprint tasks to find critical task
+  analyzeCritical(SPRINT_TASKS).then(criticalIndex => {
+    window.__tf_critical_index = criticalIndex;
+  });
   ganttWorker.postMessage(
     { type: 'init', canvas: offscreen, tasks: SPRINT_TASKS, theme: getTheme(),
-      dpr: window.devicePixelRatio || 1, width: ganttCanvas.offsetWidth },
+      dpr: window.devicePixelRatio || 1, width: ganttCanvas.offsetWidth, criticalIndex: -1 },
     [offscreen]
   );
 
-  // Re-render when CSV is imported
+  // Re-render when CSV is imported — run WASM analyzer first to find critical task
   window.addEventListener('tf:tasks-loaded', (e) => {
     const sprinted = toGanttTasks(e.detail.tasks);
-    if (sprinted.length > 0) postRender(sprinted);
+    if (sprinted.length === 0) return;
+    analyzeCritical(sprinted).then(criticalIndex => postRender(sprinted, criticalIndex));
   });
 
-  // Manual refresh — now non-blocking
+  // Manual refresh — re-run analyzer then redraw
   refreshBtn.addEventListener('click', () => {
-    postRender(window.__tf_gantt_tasks ?? SPRINT_TASKS);
+    const tasks = window.__tf_gantt_tasks ?? SPRINT_TASKS;
+    analyzeCritical(tasks).then(ci => postRender(tasks, ci));
   });
 
   // Redraw on resize — pass new width, worker resizes its OffscreenCanvas
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => postRender(window.__tf_gantt_tasks ?? SPRINT_TASKS), 100);
+    resizeTimer = setTimeout(() => {
+      const tasks = window.__tf_gantt_tasks ?? SPRINT_TASKS;
+      postRender(tasks, window.__tf_critical_index ?? -1);
+    }, 100);
+  });
+}
+
+/**
+ * Run the WASM schedule analyzer in a Dedicated Worker.
+ * Uses task duration (endDay - startDay) as the priority score.
+ * Returns the index of the task with the longest duration.
+ */
+function analyzeCritical(tasks) {
+  return new Promise((resolve) => {
+    const scores = new Int32Array(tasks.map(t => (t.endDay ?? 1) - (t.startDay ?? 0)));
+    const buffer = scores.buffer;
+
+    const worker = new Worker(
+      new URL('../workers/schedule-analyzer.worker.js', import.meta.url),
+      { type: 'module' }
+    );
+
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      if (data.type === 'result') {
+        resolve(data.criticalIndex);
+      } else {
+        resolve(0); // fallback: first task
+      }
+    };
+    worker.onerror = () => { worker.terminate(); resolve(0); };
+
+    worker.postMessage({ type: 'analyze', buffer, length: tasks.length }, [buffer]);
   });
 }
 
 /** Send a render message with the latest theme snapshot and canvas width. */
-function postRender(tasks) {
+function postRender(tasks, criticalIndex = -1) {
   window.__tf_gantt_tasks = tasks;
   ganttWorker.postMessage({
     type:  'render',
@@ -90,6 +126,7 @@ function postRender(tasks) {
     theme: getTheme(),
     dpr:   window.devicePixelRatio || 1,
     width: ganttCanvas.offsetWidth,
+    criticalIndex,
   });
 }
 
