@@ -5,7 +5,7 @@
 
 A lightweight project management dashboard built as the companion demo app for the **Web Workers: JavaScript Off the Main Thread** blog series.
 
-TaskFlow starts broken. Each post in the series fixes one piece of it by moving work off the main thread. The `main` branch is the starting point — intentionally janky. The `post/14-*` branch is the finished, production-quality multi-threaded frontend.
+TaskFlow starts broken. Each post in the series fixes one piece of it by moving work off the main thread. The `main` branch is the starting point — intentionally janky. The `post/14-*` branch is the finished, production-quality multi-threaded frontend — **final · all workers**.
 
 ---
 

@@ -1,3 +1,7 @@
+// [Architecture note] Post 2.2: Dedicated Worker. OffscreenCanvas transferred permanently.
+// Ownership: main thread creates canvas, transfers it once via transferControlToOffscreen().
+// Data flow: main → [OffscreenCanvas transfer] → worker (worker owns all drawing forever).
+//            main can still set canvas.style.height; worker posts cssH back after each frame.
 /**
  * gantt.worker.js — Dedicated Worker with OffscreenCanvas (Post 2.2)
  *

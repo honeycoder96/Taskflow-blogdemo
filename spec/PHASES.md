@@ -358,7 +358,7 @@ git checkout -b post/10-wasm-workers
 
 ---
 
-### Phase 10 — `post/11-react-vite` (Post 5.2)
+### Phase 10 — `post/11-react-vite` (Post 5.2) ✅
 
 Add React to the existing Vite project. Worker files are **identical** — only the integration layer changes.
 
@@ -368,27 +368,27 @@ git checkout -b post/11-react-vite
 ```
 
 **New files:**
-- [ ] `src/hooks/useWorker.js` — generic React hook
+- [x] `src/hooks/useWorker.js` — generic React hook
   ```js
   // Creates worker on mount, updates state on onmessage, terminates on unmount
   function useWorker(workerUrl, onMessage) { ... }
   ```
-- [ ] `src/components/ImportPanel.jsx` — React port of `panels/import.js`
-- [ ] `src/components/GanttPanel.jsx` — React port of `panels/gantt.js`
-- [ ] `src/components/ActivityFeed.jsx` — React port of `panels/activity.js`
-- [ ] `src/App.jsx` — root component, layout
+- [x] `src/components/ImportPanel.jsx` — React port of `panels/import.js`
+- [x] `src/components/GanttPanel.jsx` — React port of `panels/gantt.js`
+- [x] `src/components/ActivityFeed.jsx` — React port of `panels/activity.js`
+- [x] `src/App.jsx` — root component, layout
 
 **Modified files:**
-- [ ] `package.json` — add `react`, `react-dom`, `@vitejs/plugin-react`
-- [ ] `vite.config.js` — add `react()` plugin
-- [ ] `index.html` — change `<script type="module" src="/src/main.js">` to `src/main.jsx`
-- [ ] `src/main.js` → `src/main.jsx` — render `<App />`
+- [x] `package.json` — add `react`, `react-dom`, `@vitejs/plugin-react`
+- [x] `vite.config.js` — add `react()` plugin
+- [x] `index.html` — replace static panel HTML with `<div id="app">`; entry → `main.jsx`
+- [x] `src/main.jsx` — render `<App />` via createRoot
 
 **Worker files unchanged:** `src/workers/*.worker.js` files require zero modification.
 
 ---
 
-### Phase 11 — `post/12-node-worker-threads` (Post 5.3)
+### Phase 11 — `post/12-node-worker-threads` (Post 5.3) ✅
 
 Add Node `worker_threads` as a Vercel serverless function.
 
@@ -398,30 +398,30 @@ git checkout -b post/12-node-worker-threads
 ```
 
 **New files:**
-- [ ] `api/reports.js` — Vercel serverless function
+- [x] `api/reports.js` — Vercel serverless function
   - Creates a `piscina` pool from `api/report-worker.js`
   - Accepts `POST /api/reports` with `{ projectId, type }` body
   - Runs report generation in the pool, returns JSON result
-- [ ] `api/report-worker.js` — piscina worker
+- [x] `api/report-worker.js` — piscina worker
   - Exports a default async function (piscina worker contract)
-  - Generates a project analytics report (task counts, velocity, burndown data)
+  - Generates velocity / burndown / distribution / forecast analytics
   - CPU-bound: simulates real computation with array processing
-- [ ] `node-workers/index.html` — new route
+- [x] `node-workers/index.html` — new route
   - Fires 4 concurrent report requests with `Promise.all()`
   - Shows each request's start time, end time, duration
   - Side-by-side: sequential (one after another) vs parallel (all at once)
-- [ ] `node-workers/node-workers.js`
+- [x] `node-workers/node-workers.js`
 
 **Modified files:**
-- [ ] `package.json` — add `piscina` to `dependencies` (Vercel runtime dep)
-- [ ] `vercel.json` — add `builds` entry for the API function if needed
-- [ ] `index.html` — add `/node-workers` to nav
+- [x] `package.json` — add `piscina` to `dependencies` (Vercel runtime dep)
+- [x] `vercel.json` — add `functions` entry for nodejs20.x runtime
+- [x] `index.html` — add `/node-workers` to nav
 
 ---
 
 ## Block 6 — Clearing Confusion
 
-### Phase 12 — `post/13-sw-vs-ww` (Post 6.1)
+### Phase 12 — `post/13-sw-vs-ww` (Post 6.1) ✅
 
 **No app code changes.** This branch exists so readers can clone the most recent working state while reading the Service Workers explainer.
 
@@ -430,14 +430,14 @@ git checkout post/12-node-worker-threads
 git checkout -b post/13-sw-vs-ww
 ```
 
-- [ ] Create the branch from `post/12-node-worker-threads`
-- [ ] Verify all routes still work — no regressions
+- [x] Create the branch from `post/12-node-worker-threads`
+- [x] Verify all routes still work — no regressions
 
 ---
 
 ## Closing
 
-### Phase 13 — `post/14-final-architecture` (Post 8.1)
+### Phase 13 — `post/14-final-architecture` (Post 8.1) ✅
 
 Final annotated, production-ready state. All workers wired, all routes active, deployed to Vercel.
 
@@ -447,19 +447,17 @@ git checkout -b post/14-final-architecture
 ```
 
 **Modified files:**
-- [ ] Every panel and worker file — add `/* [Architecture note] */` JSDoc comments explaining the threading model, ownership, and data flow for the retrospective post
-- [ ] `src/workers/csv-parser.worker.js` — add `// Post 2.1: Dedicated Worker. Clone: No (ArrayBuffer transfer).`
-- [ ] `src/workers/image-blur.worker.js` — add `// Post 2.2: OffscreenCanvas. Transfer ArrayBuffer in, ImageBitmap out.`
-- [ ] `src/workers/gantt.worker.js` — add `// Post 2.2: OffscreenCanvas. Canvas ownership transferred permanently.`
-- [ ] `src/workers/shared-state.worker.js` — add `// Post 3.1: SharedWorker. Single instance, multiple ports.`
-- [ ] `src/workers/schedule-analyzer.worker.js` — add `// Post 5.1: WASM in Dedicated Worker. SAB for result read-back.`
-- [ ] `vercel.json` — confirm COOP/COEP headers present, add comment block
-- [ ] `README.md` — update branch badge reference from `v0 · main thread` to `final · all workers`
+- [x] Every worker file — `[Architecture note]` comment at top with type, transfer, data-flow
+- [x] `src/workers/csv-parser.worker.js` — Post 2.1: Dedicated Worker. ArrayBuffer transfer in.
+- [x] `src/workers/image-blur.worker.js` — Post 2.2: ArrayBuffer transfer both directions.
+- [x] `src/workers/gantt.worker.js` — Post 2.2: OffscreenCanvas ownership transferred permanently.
+- [x] `src/workers/shared-state.worker.js` — Post 3.1: SharedWorker. Single instance, multiple ports.
+- [x] `src/workers/schedule-analyzer.worker.js` — Post 5.1: WASM in Dedicated Worker.
+- [x] `vercel.json` — COOP/COEP + CORP headers; nodejs20.x runtime for API
+- [x] `README.md` — updated badge to `final · all workers`
 
 **New files:**
-- [ ] `ARCHITECTURE.md` — thread ownership map (mirrors the closing blog post)
-  - One section per worker: what it does, what data it receives, what it returns, which branch introduced it
-  - Performance summary table: before/after TBT, Gantt frame rate, image blur time
+- [x] `ARCHITECTURE.md` — thread ownership map with performance table, data-flow diagrams, cross-origin isolation notes
 
 ---
 

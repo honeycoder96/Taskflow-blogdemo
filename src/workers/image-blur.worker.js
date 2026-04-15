@@ -1,3 +1,6 @@
+// [Architecture note] Post 2.2: Dedicated Worker. Transfer ArrayBuffer in, transfer result ArrayBuffer out.
+// Ownership: created per blur operation; terminated after result.
+// Data flow: main → [ArrayBuffer transfer] → worker → [ArrayBuffer transfer] → main
 /**
  * image-blur.worker.js — Dedicated Worker, ArrayBuffer transfer demo (Post 2.2)
  *

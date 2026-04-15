@@ -1,3 +1,7 @@
+// [Architecture note] Post 5.1: Dedicated Worker + WebAssembly.
+// Ownership: created per analysis; WASM instance cached within worker lifetime.
+// Data flow: main → [Int32Array buffer transfer] → worker → WASM linear memory
+//            → analyzeCriticalPath() → [result clone] → main
 /**
  * schedule-analyzer.worker.js — WASM critical-path analyzer (Post 5.1)
  *

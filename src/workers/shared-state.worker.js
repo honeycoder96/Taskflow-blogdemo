@@ -1,3 +1,6 @@
+// [Architecture note] Post 3.1: SharedWorker. Single instance, multiple MessagePorts.
+// Ownership: one worker instance shared across all tabs; each tab gets its own port.
+// Data flow: tab → port.postMessage → worker → ports.forEach(broadcast) → all tabs
 /**
  * shared-state.worker.js — SharedWorker (Post 3.1)
  *

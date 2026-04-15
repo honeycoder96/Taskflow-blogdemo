@@ -1,3 +1,6 @@
+// [Architecture note] Post 2.1: Dedicated Worker. Transfer: ArrayBuffer in (no clone).
+// Ownership: created by WorkerPool; persists for app lifetime (not one-shot).
+// Data flow: main → [ArrayBuffer transfer] → worker → [result clone] → main
 /**
  * csv-parser.worker.js — Dedicated Worker (Post 2.1)
  *
