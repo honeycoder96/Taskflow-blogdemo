@@ -38,6 +38,21 @@ function handleFile(file) {
 
     // ─── Main-thread bottleneck ───────────────────────────────────────────
     // TODO [Post 2.1]: replace these two lines with a worker postMessage call
+    //
+    //   const worker = new Worker(
+    //     new URL('../workers/csv-parser.worker.js', import.meta.url)
+    //   );
+    //   worker.postMessage({ type: 'parse', buffer: e.target.result }, [e.target.result]);
+    //   worker.onmessage = ({ data }) => {
+    //     if (data.type === 'result') {
+    //       renderStats(data.tasks, data.elapsed);
+    //       renderTable(data.tasks);
+    //       window.__tf_tasks = data.tasks;
+    //       window.dispatchEvent(new CustomEvent('tf:tasks-loaded', { detail: { tasks: data.tasks } }));
+    //       worker.terminate();
+    //     }
+    //   };
+    //   // Also switch FileReader.readAsText() → readAsArrayBuffer() below.
     const tasks = parseCSV(e.target.result);
     // ─────────────────────────────────────────────────────────────────────
 

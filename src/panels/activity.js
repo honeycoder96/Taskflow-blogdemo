@@ -75,6 +75,19 @@ export function initActivityPanel() {
   renderActivity(items);
   updateBadge(items);
 
+  // TODO [Post 3.1]: replace the in-memory items array with a SharedWorker connection
+  //
+  //   const worker = new SharedWorker(
+  //     new URL('../workers/shared-state.worker.js', import.meta.url)
+  //   );
+  //   worker.port.start();
+  //   worker.port.postMessage({ type: 'mark-read' });
+  //   worker.port.onmessage = ({ data }) => {
+  //     items = data.items;
+  //     renderActivity(items);
+  //     updateBadge(items);
+  //   };
+  //   // This makes mark-read sync to all open tabs instantly.
   const markReadBtn = document.getElementById('mark-read');
   markReadBtn.addEventListener('click', () => {
     // ── Main-thread only — does not sync to other tabs ─────────────────────

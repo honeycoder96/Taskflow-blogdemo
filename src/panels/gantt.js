@@ -59,6 +59,14 @@ export function initGanttPanel() {
 
     const t0 = performance.now();
     // TODO [Post 2.2]: transfer canvas to OffscreenCanvas worker here
+    //
+    //   const worker = new Worker(
+    //     new URL('../workers/gantt.worker.js', import.meta.url)
+    //   );
+    //   const offscreen = canvas.transferControlToOffscreen();
+    //   worker.postMessage({ canvas: offscreen, tasks }, [offscreen]);
+    //   // After transfer, the main thread no longer owns the canvas context.
+    //   // worker.onmessage handles { type: 'done' } to update UI state.
     renderGantt(canvas, tasks);
     const elapsed = (performance.now() - t0).toFixed(1);
 
