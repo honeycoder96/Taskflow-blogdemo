@@ -1,0 +1,31 @@
+Issue Key,Summary,Status,Assignee,Priority,Sprint,Story Points,Created,Due Date
+PROJ-001,Set up CI/CD pipeline,Done,Alice Chen,High,Sprint 1,5,2024-01-08,2024-01-12
+PROJ-002,Design database schema,Done,Bob Smith,High,Sprint 1,8,2024-01-08,2024-01-15
+PROJ-003,Implement auth service,Done,Carol Lee,High,Sprint 1,13,2024-01-10,2024-01-19
+PROJ-004,Design REST API contracts,Done,Alice Chen,High,Sprint 1,5,2024-01-12,2024-01-17
+PROJ-005,Build frontend scaffold,Done,Dan Park,Medium,Sprint 1,8,2024-01-15,2024-01-22
+PROJ-006,CSV import parser,In Review,Bob Smith,High,Sprint 2,8,2024-01-22,2024-01-29
+PROJ-007,Gantt chart component,In Progress,Carol Lee,High,Sprint 2,13,2024-01-22,2024-02-02
+PROJ-008,Activity feed UI,In Progress,Dan Park,Medium,Sprint 2,5,2024-01-24,2024-01-31
+PROJ-009,Cross-tab sync (BroadcastChannel),Todo,Alice Chen,Medium,Sprint 2,5,2024-01-26,2024-02-05
+PROJ-010,Performance audit,Todo,Bob Smith,High,Sprint 2,3,2024-01-26,2024-02-02
+PROJ-011,Worker pool implementation,Todo,Carol Lee,Medium,Sprint 3,8,2024-02-05,2024-02-12
+PROJ-012,SharedArrayBuffer counter,Todo,Dan Park,Low,Sprint 3,5,2024-02-05,2024-02-14
+PROJ-013,Atomics mutex (ring buffer),Todo,Alice Chen,Low,Sprint 3,8,2024-02-07,2024-02-16
+PROJ-014,WASM schedule analyzer,Todo,Bob Smith,Medium,Sprint 3,13,2024-02-07,2024-02-19
+PROJ-015,OffscreenCanvas Gantt renderer,Todo,Carol Lee,Medium,Sprint 3,8,2024-02-09,2024-02-19
+PROJ-016,Vite worker bundling guide,Todo,Dan Park,Low,Sprint 4,3,2024-02-19,2024-02-23
+PROJ-017,React useWorker hook,Todo,Alice Chen,Medium,Sprint 4,5,2024-02-19,2024-02-26
+PROJ-018,TypeScript worker message types,Todo,Bob Smith,Low,Sprint 4,3,2024-02-21,2024-02-26
+PROJ-019,Node worker_threads report gen,Todo,Carol Lee,Medium,Sprint 4,8,2024-02-21,2024-02-28
+PROJ-020,Piscina pool integration,Todo,Dan Park,Medium,Sprint 4,5,2024-02-23,2024-02-29
+PROJ-021,Service worker vs web worker doc,Todo,Alice Chen,Low,Sprint 5,3,2024-02-29,2024-03-05
+PROJ-022,Cross-origin isolation headers,Todo,Bob Smith,High,Sprint 5,3,2024-02-29,2024-03-04
+PROJ-023,coi-serviceworker local dev setup,Todo,Carol Lee,Low,Sprint 5,2,2024-03-01,2024-03-05
+PROJ-024,E2E test suite setup,Todo,Dan Park,Medium,Sprint 5,5,2024-03-01,2024-03-08
+PROJ-025,Lighthouse CI integration,Todo,Alice Chen,Low,Sprint 5,3,2024-03-04,2024-03-08
+PROJ-026,Bundle size budget enforcement,Todo,Bob Smith,Low,Sprint 5,2,2024-03-04,2024-03-11
+PROJ-027,Final architecture retrospective,Todo,Carol Lee,Medium,Sprint 6,8,2024-03-11,2024-03-19
+PROJ-028,Deployment runbook,Todo,Dan Park,Low,Sprint 6,3,2024-03-11,2024-03-18
+PROJ-029,Stakeholder demo prep,Todo,Alice Chen,High,Sprint 6,3,2024-03-15,2024-03-19
+PROJ-030,Post-launch monitoring setup,Todo,Bob Smith,Medium,Sprint 6,5,2024-03-15,2024-03-22
