@@ -110,6 +110,79 @@ function readAsArrayBuffer(file) {
   });
 }
 
+// ── Shared Counter demo (Post 4.1 · SharedArrayBuffer) ───────────────────────
+
+/**
+ * runSharedCounterDemo — spawns two workers that both increment a shared
+ * Int32 counter (backed by SharedArrayBuffer) 10 000 times each.
+ *
+ * When atomic=false the final sum is usually LESS than 20 000 — the race
+ * condition is visible because the read-modify-write is not atomic.
+ *
+ * When atomic=true (Phase 8 fix) the result is always exactly 20 000.
+ *
+ * crossOriginIsolated must be true for SAB to be available; this function
+ * prints a clear warning when the COOP/COEP headers are missing.
+ */
+export async function runSharedCounterDemo(atomic = false) {
+  if (!crossOriginIsolated) {
+    console.warn(
+      '[TaskFlow] SharedArrayBuffer requires crossOriginIsolated = true.\n' +
+      'Make sure the page is served with:\n' +
+      '  Cross-Origin-Opener-Policy: same-origin\n' +
+      '  Cross-Origin-Embedder-Policy: require-corp\n' +
+      'The COI service worker should handle this in local dev after a reload.'
+    );
+    return;
+  }
+
+  const ITERATIONS = 10_000;
+  const RUNS       = 3;
+  const workerUrl  = new URL('../workers/shared-counter.worker.js', import.meta.url);
+
+  console.group(`[TaskFlow] Shared Counter demo — atomic=${atomic}`);
+
+  for (let run = 1; run <= RUNS; run++) {
+    const sab     = new SharedArrayBuffer(4);   // one Int32
+    const counter = new Int32Array(sab);
+    counter[0]    = 0;
+
+    // Two workers share the same SAB — both increment the same slot
+    const w1 = new Worker(workerUrl, { type: 'module' });
+    const w2 = new Worker(workerUrl, { type: 'module' });
+
+    await Promise.all([
+      new Promise(resolve => {
+        w1.onmessage = ({ data }) => { if (data.done) { w1.terminate(); resolve(); } };
+        w1.postMessage({ sab, iterations: ITERATIONS, atomic });
+      }),
+      new Promise(resolve => {
+        w2.onmessage = ({ data }) => { if (data.done) { w2.terminate(); resolve(); } };
+        w2.postMessage({ sab, iterations: ITERATIONS, atomic });
+      }),
+    ]);
+
+    const expected = ITERATIONS * 2;
+    const result   = counter[0];
+    const lost     = expected - result;
+
+    if (atomic) {
+      console.log(`Run ${run}: ${result} / ${expected} — ${lost === 0 ? '✓ exact (Atomics)' : `✗ lost ${lost}`}`);
+    } else {
+      console.log(`Run ${run}: ${result} / ${expected} — lost ${lost} increments (race condition)`);
+    }
+  }
+
+  console.groupEnd();
+}
+
+// Expose for use from DevTools and from Phase 8 (atomics fix)
+window.__tf_runSharedCounterDemo = runSharedCounterDemo;
+
+// Auto-run the racy version once on page load so the race is visible in the
+// console without any user interaction — matches the blog post narrative.
+setTimeout(() => runSharedCounterDemo(false), 800);
+
 // ── [A] Inline Worker reference (commented — for blog readers) ────────────────
 //
 // An inline worker is defined as a string and turned into a Blob URL.
