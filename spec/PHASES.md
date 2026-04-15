@@ -199,7 +199,7 @@ git checkout -b post/05-inline-module-pool
 
 ## Block 3 — Cross-Tab Sync
 
-### Phase 5 — `post/06-shared-workers` (Post 3.1)
+### Phase 5 — `post/06-shared-workers` (Post 3.1) ✅
 
 Sync activity notifications across all open tabs via a SharedWorker.
 
@@ -209,14 +209,14 @@ git checkout -b post/06-shared-workers
 ```
 
 **New files:**
-- [ ] `src/workers/shared-state.worker.js` — SharedWorker
+- [x] `src/workers/shared-state.worker.js` — SharedWorker
   - Maintains a single `unread` count and `items[]` array in worker scope
   - On `connect`: adds port to `ports` set; sends current state to new tab
   - Handles messages: `{ type: 'mark-read' }` → broadcasts updated state to all ports
   - Handles messages: `{ type: 'new-activity', item }` → appends, broadcasts
 
 **Modified files:**
-- [ ] `src/panels/activity.js`
+- [x] `src/panels/activity.js`
   - Replace in-memory `items` array with SharedWorker connection:
     ```js
     const worker = new SharedWorker(new URL('../workers/shared-state.worker.js', import.meta.url));
@@ -229,7 +229,7 @@ git checkout -b post/06-shared-workers
 
 ---
 
-### Phase 6 — `post/07-broadcast-channel` (Post 3.2)
+### Phase 6 — `post/07-broadcast-channel` (Post 3.2) ✅
 
 Add BroadcastChannel as the simpler cross-tab pattern. Also adds the first additional route and the top nav.
 
@@ -239,20 +239,20 @@ git checkout -b post/07-broadcast-channel
 ```
 
 **New files:**
-- [ ] `broadcast-logout/index.html` — new route
+- [x] `broadcast-logout/index.html` — new route
   - Two buttons: "Log in" and "Log out"
   - On logout: `channel.postMessage({ type: 'logout' })` + redirect to login
   - On `channel.onmessage`: if `type === 'logout'`, clear session and redirect
   - Demonstrates that all open tabs log out simultaneously
-- [ ] `broadcast-logout/broadcast-logout.js`
+- [x] `broadcast-logout/broadcast-logout.js`
 
 **Modified files:**
-- [ ] `src/panels/activity.js`
+- [x] `src/panels/activity.js`
   - Add `BroadcastChannel` as a lighter alternative for the "mark all read" sync path
   - Can co-exist with or replace the SharedWorker approach (configurable via a const)
-- [ ] `index.html`
+- [x] `index.html`
   - Add top nav `<nav>` with links to `/` and `/broadcast-logout`
-- [ ] `broadcast-logout/index.html`
+- [x] `broadcast-logout/index.html`
   - Uses the same nav
 
 ---
