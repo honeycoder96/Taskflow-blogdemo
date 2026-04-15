@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Broadcast Logout — BroadcastChannel Demo · TaskFlow</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236366f1'/><path d='M8 10h10M8 16h16M8 22h12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>" />
+    <style>
+      .demo-card     { background: var(--bg-raised); border: 1px solid var(--border);
+                       border-radius: 12px; padding: 2rem; max-width: 480px; margin: 0 auto; }
+      .auth-status   { display: inline-block; font-size: 1rem; font-weight: 700;
+                       padding: 0.35em 0.9em; border-radius: 999px; margin-bottom: 1.5rem; }
+      [data-auth="in"]  { background: #dcfce7; color: #16a34a; }
+      [data-auth="out"] { background: #fee2e2; color: #dc2626; }
+      .btn-row       { display: flex; gap: 0.75rem; margin-bottom: 2rem; }
+      .btn--danger   { background: #ef4444; color: #fff; border-color: #ef4444; }
+      .btn--danger:hover { background: #dc2626; }
+      .btn--success  { background: #22c55e; color: #fff; border-color: #22c55e; }
+      .btn--success:hover { background: #16a34a; }
+      .event-log     { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .log-header    { padding: 0.5rem 0.75rem; background: var(--bg-inset);
+                       font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+                       letter-spacing: 0.06em; color: var(--text-muted);
+                       border-bottom: 1px solid var(--border); }
+      .log-body      { min-height: 120px; max-height: 240px; overflow-y: auto; padding: 0.5rem; }
+      .log-row       { display: grid; grid-template-columns: 5rem 5.5rem 4rem 1fr;
+                       align-items: center; gap: 0.5rem; padding: 0.3rem 0.25rem;
+                       font-size: 0.78rem; border-radius: 4px; }
+      .log-row--sent     { background: rgba(99,102,241,0.06); }
+      .log-row--received { background: rgba(34,197,94,0.06); }
+      .log-time   { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+      .log-dir    { font-weight: 600; }
+      .log-row--sent     .log-dir { color: var(--accent); }
+      .log-row--received .log-dir { color: #16a34a; }
+      .log-type   { font-weight: 700; color: var(--text); }
+      .log-source { color: var(--text-faint); }
+      .explainer  { background: var(--bg-inset); border-radius: 8px; padding: 1rem 1.25rem;
+                    margin-top: 1.5rem; font-size: 0.82rem; line-height: 1.6;
+                    color: var(--text-muted); border-left: 3px solid var(--accent); }
+      .explainer code { font-family: ui-monospace, monospace; background: var(--bg-raised);
+                        padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="brand-name">TaskFlow</span>
+        <span class="brand-badge">Post 3.2 · BroadcastChannel</span>
+      </div>
+      <nav class="header-nav">
+        <a href="/"                    class="nav-link">Dashboard</a>
+        <a href="/image-blur/"         class="nav-link">Image Blur</a>
+        <a href="/broadcast-logout/"   class="nav-link nav-link--active">Broadcast Logout</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn--icon" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main style="max-width:860px;margin:0 auto;padding:1.5rem 1.5rem 3rem">
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Broadcast Logout</h2>
+            <span class="panel-sub">BroadcastChannel cross-tab sync demo</span>
+          </div>
+        </div>
+        <div class="panel-body">
+
+          <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.5rem">
+            Open this page in <strong>two or more tabs</strong>. Log out in one &mdash;
+            all other tabs immediately reflect the change. No server, no polling,
+            no SharedWorker needed.
+          </p>
+
+          <div class="demo-card">
+            <span id="auth-status" class="auth-status" data-auth="in">Logged in</span>
+
+            <div class="btn-row">
+              <button id="login-btn"  class="btn btn--sm btn--success" disabled>Log in</button>
+              <button id="logout-btn" class="btn btn--sm btn--danger">Log out</button>
+            </div>
+
+            <div class="event-log">
+              <div class="log-header">Channel: taskflow-auth &mdash; event log</div>
+              <div class="log-body" id="event-log">
+                <div style="padding:0.5rem;color:var(--text-faint);font-size:0.78rem">
+                  Events will appear here&hellip;
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explainer">
+            <strong>How it works:</strong> <code>new BroadcastChannel('taskflow-auth')</code>
+            opens a named channel. Every tab on the same origin with the same name forms a
+            group. <code>ch.postMessage()</code> delivers to all <em>other</em> tabs
+            instantly &mdash; the sending tab itself does not receive the event, which is
+            why we update state locally before posting.<br><br>
+            <strong>vs SharedWorker:</strong> BroadcastChannel is fire-and-forget &mdash;
+            no shared state, no worker file. A newly opened tab won't know about past events.
+            Use SharedWorker when you need a persistent state store; use BroadcastChannel
+            when you just need to shout an event at sibling tabs.
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <script type="module" src="/broadcast-logout/broadcast-logout.js"></script>
+    <script>
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+    </script>
+  </body>
+</html>

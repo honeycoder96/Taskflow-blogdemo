@@ -9,6 +9,13 @@
   </head>
   <body>
 
+    <!-- Cross-Origin Isolation service worker — required for SharedArrayBuffer -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/coi-serviceworker.js').catch(() => {});
+      }
+    </script>
+
     <header class="app-header">
       <div class="header-brand">
         <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -21,10 +28,15 @@
           <line x1="16" y1="14" x2="16" y2="14"/>
         </svg>
         <span class="brand-name">TaskFlow</span>
-        <span class="brand-badge" id="branch-badge">v0 · main thread</span>
+        <span class="brand-badge" id="branch-badge">final · all workers</span>
       </div>
       <nav class="header-nav">
-        <a href="/" class="nav-link nav-link--active">Dashboard</a>
+        <a href="/"                  class="nav-link nav-link--active">Dashboard</a>
+        <a href="/image-blur/"       class="nav-link">Image Blur</a>
+        <a href="/broadcast-logout/" class="nav-link">Broadcast Logout</a>
+        <a href="/ring-buffer/"      class="nav-link">Ring Buffer</a>
+        <a href="/wasm-basics/"      class="nav-link">WASM</a>
+        <a href="/node-workers/"     class="nav-link">Node Workers</a>
       </nav>
       <div class="header-actions">
         <button id="theme-toggle" class="btn btn--icon" aria-label="Toggle theme" title="Toggle theme">
@@ -34,70 +46,9 @@
       </div>
     </header>
 
-    <main class="app-layout">
+    <!-- React mounts <main class="app-layout"> here -->
+    <div id="app"></div>
 
-      <!-- ── Import Panel ──────────────────────────────────────────────── -->
-      <section class="panel" id="panel-import">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <h2 class="panel-title">Import</h2>
-            <span class="panel-sub">Jira / Linear CSV</span>
-          </div>
-          <span id="import-count" class="panel-badge hidden"></span>
-        </div>
-        <div class="panel-body" id="import-body">
-          <div class="upload-zone" id="upload-zone">
-            <input type="file" id="csv-input" accept=".csv" class="upload-input" />
-            <label for="csv-input" class="upload-label">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="upload-icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span class="upload-text">Drop a CSV or <u>browse</u></span>
-              <span class="upload-hint">Jira: Project → Export issues → CSV · Linear: Settings → Export</span>
-              <span class="upload-hint">Try <code>public/sample-tasks.csv</code> to see the freeze</span>
-            </label>
-          </div>
-          <div id="import-stats" class="import-stats hidden"></div>
-          <div id="import-table-wrap" class="table-wrap hidden">
-            <table id="import-table" class="data-table">
-              <thead></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Gantt Panel ───────────────────────────────────────────────── -->
-      <section class="panel" id="panel-gantt">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <h2 class="panel-title">Sprint Gantt</h2>
-            <span class="panel-sub" id="gantt-sprint-label">Current Sprint</span>
-          </div>
-          <button id="gantt-refresh" class="btn btn--sm">Redraw</button>
-        </div>
-        <div class="panel-body panel-body--canvas">
-          <canvas id="gantt-canvas" class="gantt-canvas"></canvas>
-        </div>
-      </section>
-
-      <!-- ── Activity Feed ─────────────────────────────────────────────── -->
-      <section class="panel" id="panel-activity">
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <h2 class="panel-title">
-              Activity
-              <span id="activity-badge" class="badge hidden">0</span>
-            </h2>
-            <span class="panel-sub">Teammate updates</span>
-          </div>
-          <button id="mark-read" class="btn btn--sm btn--ghost">Mark all read</button>
-        </div>
-        <div class="panel-body">
-          <ul id="activity-list" class="activity-list" role="list"></ul>
-        </div>
-      </section>
-
-    </main>
-
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

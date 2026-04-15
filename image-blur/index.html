@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Blur — ArrayBuffer Transfer Demo · TaskFlow</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236366f1'/><path d='M8 10h10M8 16h16M8 22h12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>" />
+    <style>
+      /* Inline only what isn't in style.css — layout specifics for this route */
+      .blur-layout   { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+      .canvas-wrap   { display: flex; flex-direction: column; gap: 0.5rem; }
+      .canvas-label  { font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+                       letter-spacing: 0.05em; color: var(--text-muted); }
+      canvas         { display: block; border-radius: 8px; border: 1px solid var(--border);
+                       max-width: 100%; background: var(--bg-inset); }
+      .controls      { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+      .slider-group  { display: flex; align-items: center; gap: 0.5rem; }
+      .metrics-row   { display: flex; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap; }
+      .metric-card   { flex: 1; min-width: 160px; padding: 1rem 1.25rem;
+                       background: var(--bg-raised); border: 1px solid var(--border);
+                       border-radius: 10px; }
+      .metric-label  { font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+                       letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.35rem; }
+      .metric-value  { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums;
+                       color: var(--text); line-height: 1; }
+      .metric-sub    { font-size: 0.75rem; color: var(--text-faint); margin-top: 0.25rem; }
+      [data-state="done"] .metric-value  { color: var(--accent); }
+      [data-state="pending"] .metric-value { color: var(--text-faint); }
+      .dst-placeholder { display: flex; align-items: center; justify-content: center;
+                         min-height: 120px; color: var(--text-faint); font-size: 0.85rem; }
+      .explainer     { background: var(--bg-inset); border-radius: 8px; padding: 1rem 1.25rem;
+                       margin-top: 1.25rem; font-size: 0.82rem; line-height: 1.6;
+                       color: var(--text-muted); border-left: 3px solid var(--accent); }
+      .explainer code { font-family: ui-monospace, monospace; background: var(--bg-raised);
+                        padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.9em; }
+      @media (max-width: 640px) { .blur-layout { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+
+    <header class="app-header">
+      <div class="header-brand">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="brand-name">TaskFlow</span>
+        <span class="brand-badge">Post 2.2 · Transferables</span>
+      </div>
+      <nav class="header-nav">
+        <a href="/"                  class="nav-link">Dashboard</a>
+        <a href="/image-blur/"       class="nav-link nav-link--active">Image Blur</a>
+        <a href="/broadcast-logout/" class="nav-link">Broadcast Logout</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn--icon" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main style="max-width:1100px;margin:0 auto;padding:1.5rem 1.5rem 3rem">
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Image Blur</h2>
+            <span class="panel-sub">ArrayBuffer transfer vs. structured clone</span>
+          </div>
+        </div>
+        <div class="panel-body">
+
+          <div class="controls">
+            <label class="btn btn--sm" style="cursor:pointer">
+              Choose image (.jpg / .png)
+              <input id="file-input" type="file" accept=".jpg,.jpeg,.png" style="display:none" />
+            </label>
+
+            <div class="slider-group">
+              <label for="radius-slider" style="font-size:0.82rem;color:var(--text-muted)">
+                Blur radius
+              </label>
+              <input id="radius-slider" type="range" min="1" max="20" value="5"
+                     style="width:120px;accent-color:var(--accent)" />
+              <span id="radius-label" style="font-size:0.82rem;font-weight:600;min-width:1.5ch">5</span>
+            </div>
+
+            <button id="run-btn" class="btn btn--sm btn--primary" disabled>
+              Run blur
+            </button>
+          </div>
+
+          <!-- Timing metrics -->
+          <div class="metrics-row">
+            <div class="metric-card" id="metric-clone" data-state="idle">
+              <div class="metric-label">Clone (structured copy)</div>
+              <div class="metric-value">&mdash;</div>
+              <div class="metric-sub">postMessage without transfer list</div>
+            </div>
+            <div class="metric-card" id="metric-transfer" data-state="idle">
+              <div class="metric-label">Transfer (zero-copy)</div>
+              <div class="metric-value">&mdash;</div>
+              <div class="metric-sub">postMessage([buffer]) — detaches original</div>
+            </div>
+          </div>
+
+          <!-- Side-by-side canvases -->
+          <div class="blur-layout">
+            <div class="canvas-wrap">
+              <span class="canvas-label">Original</span>
+              <canvas id="src-canvas" width="1" height="1"></canvas>
+            </div>
+            <div class="canvas-wrap">
+              <span class="canvas-label">Blurred result</span>
+              <div id="dst-placeholder" class="dst-placeholder">
+                Run blur to see result here
+              </div>
+              <canvas id="dst-canvas" width="1" height="1" style="display:none"></canvas>
+            </div>
+          </div>
+
+          <div class="explainer">
+            <strong>What you're measuring:</strong> Both runs apply the same box-blur kernel in the
+            worker. The difference is how pixel data crosses the thread boundary.<br><br>
+            <strong>Clone</strong> — <code>postMessage(msg)</code> — the browser deep-copies the
+            <code>ArrayBuffer</code>. For a 2 MP image that's ~8 MB copied synchronously on the
+            main thread before the worker even starts.<br><br>
+            <strong>Transfer</strong> — <code>postMessage(msg, [buffer])</code> — ownership is
+            moved to the worker in O(1). The original <code>ArrayBuffer</code> becomes detached
+            (zero-length) in the main thread. No copy, no extra GC pressure.
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+    <script type="module" src="/image-blur/image-blur.js"></script>
+    <script>
+      // Minimal theme toggle (same logic as main app)
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+    </script>
+  </body>
+</html>
