@@ -1,39 +1,91 @@
 /**
- * Activity feed — cross-tab sync via SharedWorker (Post 3.1).
+ * Activity feed — cross-tab sync with two strategies (Post 3.2).
  *
- * BEFORE (main branch): in-memory items array, mark-read only clears the
- *   badge in the current tab. Second tab is unaffected.
- * AFTER  (this branch): a SharedWorker holds the single source of truth.
- *   Marking all read in one tab immediately clears the badge in every other
- *   tab — they all receive the broadcast from the shared worker.
+ * SYNC_STRATEGY controls which cross-tab mechanism is used:
  *
- * Key APIs introduced:
- *   new SharedWorker(url)    — one instance shared across all same-origin tabs
- *   worker.port.start()      — required before sending/receiving messages
- *   worker.port.postMessage  — send to the shared worker
- *   worker.port.onmessage    — receive broadcasts from the shared worker
+ *   'shared-worker'    (Post 3.1) — SharedWorker holds canonical state,
+ *                                   broadcasts to all ports on every change.
+ *                                   New tabs receive current state on connect.
+ *
+ *   'broadcast-channel' (Post 3.2) — BroadcastChannel fires events to sibling
+ *                                    tabs. Simpler, no worker file, but new tabs
+ *                                    start from local state (no shared memory).
+ *
+ * Switch the constant below to compare the two approaches side-by-side.
  */
 
-const sharedWorker = new SharedWorker(
-  new URL('../workers/shared-state.worker.js', import.meta.url)
-);
-sharedWorker.port.start();
+// ── Strategy selector ─────────────────────────────────────────────────────────
+const SYNC_STRATEGY = 'broadcast-channel'; // 'shared-worker' | 'broadcast-channel'
+
+// ── Initial local state (used as seed for broadcast-channel strategy) ─────────
+const INITIAL_ITEMS = [
+  { id: 1, user: 'Alice Chen', action: 'completed',          issue: 'PROJ-003', detail: 'Auth service',          time: '2m ago',  unread: true  },
+  { id: 2, user: 'Bob Smith',  action: 'moved to In Review',  issue: 'PROJ-006', detail: 'Import CSV parser',     time: '8m ago',  unread: true  },
+  { id: 3, user: 'Carol Lee',  action: 'commented on',        issue: 'PROJ-007', detail: 'Gantt chart component', time: '15m ago', unread: true  },
+  { id: 4, user: 'Dan Park',   action: 'started',             issue: 'PROJ-008', detail: 'Activity feed',         time: '1h ago',  unread: false },
+  { id: 5, user: 'Alice Chen', action: 'assigned PROJ-009 to you', issue: 'PROJ-009', detail: 'Cross-tab sync',   time: '2h ago',  unread: false },
+  { id: 6, user: 'Bob Smith',  action: 'updated estimate on', issue: 'PROJ-010', detail: 'Performance audit',     time: '3h ago',  unread: false },
+];
+
+// ── Init ──────────────────────────────────────────────────────────────────────
 
 export function initActivityPanel() {
-  // Receive canonical state from the SharedWorker
-  // Fires immediately on connect (worker sends current state) and on every broadcast
-  sharedWorker.port.onmessage = ({ data }) => {
+  if (SYNC_STRATEGY === 'shared-worker') {
+    initWithSharedWorker();
+  } else {
+    initWithBroadcastChannel();
+  }
+}
+
+// ── Strategy A: SharedWorker (Post 3.1) ───────────────────────────────────────
+
+function initWithSharedWorker() {
+  const worker = new SharedWorker(
+    new URL('../workers/shared-state.worker.js', import.meta.url)
+  );
+  worker.port.start();
+
+  worker.port.onmessage = ({ data }) => {
     if (data.type === 'state') {
       renderActivity(data.items);
       updateBadge(data.items);
     }
   };
 
-  const markReadBtn = document.getElementById('mark-read');
-  markReadBtn.addEventListener('click', () => {
-    // Tell the SharedWorker — it will mark all items read and broadcast
-    // the updated state to every connected tab (including this one)
-    sharedWorker.port.postMessage({ type: 'mark-read' });
+  document.getElementById('mark-read').addEventListener('click', () => {
+    worker.port.postMessage({ type: 'mark-read' });
+  });
+}
+
+// ── Strategy B: BroadcastChannel (Post 3.2) ───────────────────────────────────
+
+function initWithBroadcastChannel() {
+  // Local state — each tab starts with the seed; BroadcastChannel keeps them
+  // in sync going forward but does NOT backfill a freshly opened tab
+  let items = INITIAL_ITEMS.map(i => ({ ...i }));
+
+  const channel = new BroadcastChannel('taskflow-activity');
+
+  // Receive events from other tabs
+  channel.onmessage = ({ data }) => {
+    if (data.type === 'mark-read') {
+      items = items.map(i => ({ ...i, unread: false }));
+      renderActivity(items);
+      updateBadge(items);
+    }
+  };
+
+  // Initial render from local state
+  renderActivity(items);
+  updateBadge(items);
+
+  document.getElementById('mark-read').addEventListener('click', () => {
+    // Update this tab immediately (BroadcastChannel doesn't echo to sender)
+    items = items.map(i => ({ ...i, unread: false }));
+    renderActivity(items);
+    updateBadge(items);
+    // Notify all other tabs
+    channel.postMessage({ type: 'mark-read' });
   });
 }
 
